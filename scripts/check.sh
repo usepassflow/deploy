@@ -187,6 +187,11 @@ if jq -e '.framework == "container"' vercel/vercel.json >/dev/null 2>&1; then
 else
   fail "vercel/vercel.json: framework must be container"
 fi
+if jq -e '.regions == ["iad1"]' vercel/vercel.json >/dev/null 2>&1; then
+  ok "vercel/vercel.json: regions is [iad1]"
+else
+  fail "vercel/vercel.json: regions must be [iad1], next to the Neon region the README names"
+fi
 EXPECTED_DOCKERFILE="FROM passflow/passflow:$TAG
 ENV PORT=80"
 if [ -f vercel/Dockerfile ] && [ "$(cat vercel/Dockerfile)" = "$EXPECTED_DOCKERFILE" ]; then

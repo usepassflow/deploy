@@ -33,7 +33,7 @@ After the deploy, limit who can reach the database. Open Databases, then `passfl
 
 **Koyeb.** Replace both `REQUIRED` values on the review page before you deploy. The database URL must have `sslmode=require` (or `verify-full`). For the sign-in, a Koyeb Secret (`{{ secret.NAME }}`) keeps it out of the plain variable list. After the deploy, set the service health check to HTTP `/ping` on port 8765 in the service settings.
 
-**Vercel.** The Neon step creates the database for you.
+**Vercel.** The Neon step creates the database for you. The template runs Passflow in Vercel's `iad1` region (Washington, D.C.), so pick Neon's US East (N. Virginia) `aws-us-east-1` region when the button asks. A database far from the app makes the first start time out, because the first start sets up the database over many round trips, and it slows every request after that. If the first request still answers `500 FUNCTION_INVOCATION_FAILED`, wait a minute and reload: the setup finishes over the next starts. The Neon step also ticks its Auth option by default. Passflow doesn't need it, so you can untick it.
 
 **Render.** The template sets an empty IP allow list on the database. That blocks every connection from outside Render.
 
