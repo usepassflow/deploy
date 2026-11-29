@@ -1,0 +1,56 @@
+# Passflow on Fly.io
+
+Fly.io has no deploy button. These commands set up Passflow with `flyctl`.
+
+Passflow keeps its settings in a Tigris bucket and its data in Postgres.
+
+1. Install `flyctl` and sign in:
+   ```sh
+   fly auth login
+   ```
+2. Get the config:
+   ```sh
+   mkdir passflow && cd passflow
+   curl -fsSLO https://raw.githubusercontent.com/usepassflow/deploy/main/fly/fly.toml
+   ```
+3. Create the app without deploying. One machine keeps the first start simple and cheap:
+   ```sh
+   fly launch --copy-config --no-deploy --ha=false --name <your-app-name>
+   ```
+   The image comes from `[build] image`. Your address will be `https://<your-app-name>.fly.dev`.
+4. Create the settings bucket. This sets `BUCKET_NAME`, `AWS_ENDPOINT_URL_S3`, `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` on the app:
+   ```sh
+   fly storage create
+   ```
+5. Add a database. Pick one:
+   - Fly Managed Postgres, in the app's region:
+     ```sh
+     fly mpg create
+     fly mpg attach <cluster-id>
+     ```
+     `attach` sets `DATABASE_URL`.
+   - Neon or Supabase. Type the URL into stdin so it stays out of your shell history:
+     ```sh
+     fly secrets import
+     DATABASE_URL=postgresql://<user>:<password>@<host>/<database>?sslmode=require
+     ```
+     Then press Ctrl-D.
+6. Set the first admin sign-in the same way. Run `fly secrets import`, type the line below, then press Ctrl-D:
+   ```
+   PASSFLOW_EMERGENCY_LOGIN_CREDENTIALS=you@example.com:<password>
+   ```
+   The password must not contain a comma.
+7. Deploy:
+   ```sh
+   fly deploy
+   ```
+8. Open `https://<your-app-name>.fly.dev/adminpanel` and follow [Sign in the first time](../README.md#sign-in-the-first-time).
+9. After you add a passkey, remove the sign-in. This restarts the machines:
+   ```sh
+   fly secrets unset PASSFLOW_EMERGENCY_LOGIN_CREDENTIALS
+   ```
+10. More machines later:
+    ```sh
+    fly scale count 2
+    ```
+    On an empty database, a first start of two servers can make one exit once. The restart policy brings it back.
