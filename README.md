@@ -102,4 +102,4 @@ The templates use the `latest` image. Redeploy to update:
 
 ## License
 
-To be added.
+The templates in this repo are under the [MIT License](LICENSE). The Passflow server image they deploy is under the Passflow Commercial Source License (source-available).
