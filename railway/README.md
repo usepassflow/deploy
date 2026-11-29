@@ -13,7 +13,7 @@ Name the services exactly as below. The variable references depend on these name
 
 | Service | Kind | Name |
 |---|---|---|
-| app | Docker image `docker.io/passflow/passflow:v0.77.1` | `Passflow` |
+| app | Docker image `docker.io/passflow/passflow:v0.80.0` | `Passflow` |
 | database | Railway PostgreSQL | `Postgres` |
 | settings store | Storage Bucket | `Bucket` |
 
