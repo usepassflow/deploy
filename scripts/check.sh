@@ -181,6 +181,8 @@ assert_yq "$DO" "$(do_env DATABASE_URL '${passflow-db.DATABASE_URL}')" 'DATABASE
 # shellcheck disable=SC2016
 assert_yq "$DO" "$(do_env PASSFLOW_PUBLIC_URL '${APP_URL}')" 'PASSFLOW_PUBLIC_URL is ${APP_URL}'
 assert_yq "$DO" "$(do_env PASSFLOW_EMERGENCY_LOGIN_CREDENTIALS '<REQUIRED>')" 'PASSFLOW_EMERGENCY_LOGIN_CREDENTIALS is <REQUIRED>'
+RENDER_PROXIES=$(yq '.services[0].envVars[] | select(.key == "TRUSTED_PROXY_IPS") | .value' "$RENDER")
+assert_yq "$DO" "$(do_env TRUSTED_PROXY_IPS "$RENDER_PROXIES")" 'TRUSTED_PROXY_IPS equals the render.yaml value'
 
 if jq -e '.framework == "container"' vercel/vercel.json >/dev/null 2>&1; then
   ok "vercel/vercel.json: framework is container"

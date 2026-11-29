@@ -7,7 +7,7 @@ Deploy Passflow, a source-available auth server, on a platform you already use.
 | Platform | Button | Database | Settings and keys stored in | Rough cost per month |
 |---|---|---|---|---|
 | Render | [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/usepassflow/deploy) | Render Postgres (basic-256mb) | Postgres | about $13 |
-| DigitalOcean | [![Deploy to DO](https://www.deploytodo.com/do-btn-blue.svg)](https://cloud.digitalocean.com/apps/new?repo=https://github.com/usepassflow/deploy/tree/main) | your managed cluster `passflow-db` | Postgres | about $25 |
+| DigitalOcean | [![Deploy to DO](https://www.deploytodo.com/do-btn-blue.svg)](https://cloud.digitalocean.com/apps/new?repo=https://github.com/usepassflow/deploy/tree/main) | your managed cluster `passflow-db` | Postgres | about $27 |
 | Vercel | [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fusepassflow%2Fdeploy%2Ftree%2Fmain%2Fvercel&project-name=passflow&repository-name=passflow&env=PASSFLOW_EMERGENCY_LOGIN_CREDENTIALS&envDescription=Your%20first%20admin%20sign-in%2C%20typed%20as%20email%3Apassword.%20Remove%20it%20after%20you%20add%20a%20passkey.&envLink=https%3A%2F%2Fgithub.com%2Fusepassflow%2Fdeploy%23sign-in-the-first-time&stores=%5B%7B%22type%22%3A%22integration%22%2C%22integrationSlug%22%3A%22neon%22%2C%22productSlug%22%3A%22neon%22%2C%22protocol%22%3A%22storage%22%7D%5D) | Neon (created for you) | Postgres | $0 on Hobby (personal use), $20 on Pro |
 | Fly.io | [commands](fly/README.md) | Fly Managed Postgres, Neon or Supabase | Tigris bucket | about $8 |
 | Koyeb | [![Deploy to Koyeb](https://www.koyeb.com/static/images/deploy/button.svg)](https://app.koyeb.com/deploy?type=docker&name=passflow&image=docker.io%2Fpassflow%2Fpassflow%3Av0.80.0&ports=8765%3Bhttp%3B%2F&env%5BPORT%5D=8765&env%5BDATABASE_URL%5D=REQUIRED&env%5BPASSFLOW_EMERGENCY_LOGIN_CREDENTIALS%5D=REQUIRED) | Neon or Supabase (you paste the URL) | Postgres | $0 to $6 |
@@ -27,9 +27,13 @@ Every template runs the same pinned image, `docker.io/passflow/passflow:v0.80.0`
 doctl databases create passflow-db --engine pg --version 17 --size db-s-1vcpu-1gb --region <region> --num-nodes 1
 ```
 
-Wait until the cluster is online. Deploy the app in the same region. On the review page, click Attach Database and pick `passflow-db`. Then replace `<REQUIRED>` with your first admin sign-in.
+Wait until the cluster is online. Deploy the app in the same region. The button does not attach the cluster for you: the review page shows no database, only "Create dev database" and "Attach DigitalOcean database". Click "Attach DigitalOcean database", pick `passflow-db`, and leave "Add app as a trusted source" ticked. That closes the database to everything but the app. Then replace `<REQUIRED>` with your first admin sign-in.
 
-After the deploy, limit who can reach the database. Open Databases, then `passflow-db`, then Network Access. Click Add Trusted Sources, pick the `passflow` app under Applications, and save. If trusted sources were already on for the cluster, the app is already in the list. Trusted sources block every other connection, so add your own IP too if you connect from your machine.
+Trusted sources block every other connection, so if you connect from your machine, add your own IP under Databases, `passflow-db`, Network Access.
+
+The cluster costs about $15 a month ($13 for the node, $2.15 for storage) and the app $12: about $27 in total.
+
+DigitalOcean sends traffic through Cloudflare, so the template sets `TRUSTED_PROXY_IPS` to the private ranges plus Cloudflare's published ranges, the same value as the Render template. Passflow then sees the real client IP. If Cloudflare publishes new ranges, update both templates.
 
 **Koyeb.** Replace both `REQUIRED` values on the review page before you deploy. The database URL must have `sslmode=require` (or `verify-full`). For the sign-in, a Koyeb Secret (`{{ secret.NAME }}`) keeps it out of the plain variable list. After the deploy, set the service health check to HTTP `/ping` on port 8765 in the service settings.
 
@@ -75,7 +79,7 @@ When only `DATABASE_URL` is set, settings live in Postgres. When `BUCKET_NAME` a
 Optional:
 
 - `PASSFLOW_DATA_ENCRYPTION_KEY`: needed before you add an identity provider connection. Base64 of at least 32 bytes.
-- `TRUSTED_PROXY_IPS`: the proxies whose forwarding headers Passflow trusts. It replaces the default private ranges, so list them too. The Render template sets it; elsewhere, set it for an intranet install.
+- `TRUSTED_PROXY_IPS`: the proxies whose forwarding headers Passflow trusts. It replaces the default private ranges, so list them too. The Render and DigitalOcean templates set it; elsewhere, set it for an intranet install.
 
 Database URL tips:
 
