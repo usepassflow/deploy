@@ -134,6 +134,15 @@ fi
 
 # 5. Content asserts
 echo "== content"
+# The pinned Passflow release. render.yaml is read first; every other image
+# reference in the repo must carry this same tag.
+TAG_RE='^v[0-9]+\.[0-9]+\.[0-9]+$'
+TAG="$(yq -r '.services[0].image.url' render.yaml 2>/dev/null | sed -n 's#^docker\.io/passflow/passflow:##p')"
+if printf '%s' "$TAG" | grep -qE "$TAG_RE"; then
+  ok "pinned release tag is $TAG (from render.yaml)"
+else
+  fail "render.yaml: services[0].image.url must be docker.io/passflow/passflow:vX.Y.Z, got tag '$TAG'"
+fi
 assert_yq() {
   local file="$1" expr="$2" what="$3"
   if yq -e "$expr" "$file" >/dev/null 2>&1; then
@@ -145,7 +154,7 @@ assert_yq() {
 
 RENDER=render.yaml
 assert_yq "$RENDER" '.services[0].runtime == "image"' 'services[0].runtime is image'
-assert_yq "$RENDER" '.services[0].image.url == "docker.io/passflow/passflow:latest"' 'services[0].image.url is docker.io/passflow/passflow:latest'
+assert_yq "$RENDER" ".services[0].image.url == \"docker.io/passflow/passflow:$TAG\"" "services[0].image.url is docker.io/passflow/passflow:$TAG"
 assert_yq "$RENDER" '.services[0].healthCheckPath == "/ping"' 'services[0].healthCheckPath is /ping'
 assert_yq "$RENDER" '(.services[0].autoDeployTrigger | tag) == "!!str" and .services[0].autoDeployTrigger == "off"' 'services[0].autoDeployTrigger is the string "off"'
 assert_yq "$RENDER" '.databases[0].plan == "basic-256mb"' 'databases[0].plan is basic-256mb'
@@ -158,6 +167,8 @@ do_env() {
   # Joined values equal the expected one only when exactly one entry has the key.
   printf '[.spec.services[0].envs[] | select(.key == "%s") | .value] | join("\\n") == "%s"' "$1" "$2"
 }
+assert_yq "$DO" '.spec.services[0].image.registry == "passflow" and .spec.services[0].image.repository == "passflow"' 'image is passflow/passflow'
+assert_yq "$DO" ".spec.services[0].image.tag == \"$TAG\"" "image.tag is $TAG"
 assert_yq "$DO" '.spec.services[0].health_check.http_path == "/ping"' 'health_check.http_path is /ping'
 assert_yq "$DO" '.spec.services[0].http_port == 8765' 'http_port is 8765'
 assert_yq "$DO" '.spec.databases[0].production == true' 'databases[0].production is true'
@@ -173,25 +184,26 @@ if jq -e '.framework == "container"' vercel/vercel.json >/dev/null 2>&1; then
 else
   fail "vercel/vercel.json: framework must be container"
 fi
-EXPECTED_DOCKERFILE="FROM passflow/passflow:latest
+EXPECTED_DOCKERFILE="FROM passflow/passflow:$TAG
 ENV PORT=80"
 if [ -f vercel/Dockerfile ] && [ "$(cat vercel/Dockerfile)" = "$EXPECTED_DOCKERFILE" ]; then
-  ok "vercel/Dockerfile: exactly FROM passflow/passflow:latest and ENV PORT=80"
+  ok "vercel/Dockerfile: exactly FROM passflow/passflow:$TAG and ENV PORT=80"
 else
-  fail "vercel/Dockerfile: must be exactly FROM passflow/passflow:latest and ENV PORT=80"
+  fail "vercel/Dockerfile: must be exactly FROM passflow/passflow:$TAG and ENV PORT=80"
 fi
 if [ -e Dockerfile ]; then
   fail "Dockerfile: no Dockerfile at the repo root (platform detection would pick it up)"
 fi
 
-FLY_ERRORS="$(python3 -I - fly/fly.toml <<'PY'
+FLY_ERRORS="$(python3 -I - fly/fly.toml "$TAG" <<'PY'
 import sys, tomllib
 
 with open(sys.argv[1], "rb") as fh:
     cfg = tomllib.load(fh)
 errors = []
-if cfg.get("build", {}).get("image") != "docker.io/passflow/passflow:latest":
-    errors.append("build.image is not docker.io/passflow/passflow:latest")
+image = f"docker.io/passflow/passflow:{sys.argv[2]}"
+if cfg.get("build", {}).get("image") != image:
+    errors.append(f"build.image is not {image}")
 svc = cfg.get("http_service", {})
 if svc.get("internal_port") != 8765:
     errors.append("http_service.internal_port is not 8765")
@@ -208,17 +220,53 @@ else
   while IFS= read -r line; do fail "fly/fly.toml: $line"; done <<<"$FLY_ERRORS"
 fi
 
-# One image: every passflow/passflow:<tag> uses the latest tag.
-BAD_TAGS="$(grep -HnoE 'passflow/passflow:[A-Za-z0-9._-]+' ${SCAN_FILES[@]+"${SCAN_FILES[@]}"} | grep -vE ':passflow/passflow:latest$' || true)"
-if [ -z "$BAD_TAGS" ]; then
-  ok "every passflow/passflow image uses the latest tag"
+report_hits() {
+  # report_hits <label>: reads file:line:match lines on stdin, one failure each.
+  local label="$1" line count=0
+  while IFS= read -r line; do
+    [ -n "$line" ] || continue
+    fail "$line: $label"
+    count=$((count + 1))
+  done
+  [ "$count" -eq 0 ] && ok "no $label"
+  return 0
+}
+
+image_refs() {
+  # image_refs <grep flags>: every passflow/passflow:<tag>, plain or percent-encoded.
+  [ "${#SCAN_FILES[@]}" -gt 0 ] || return 0
+  grep -"$1"oiE 'passflow/passflow:[A-Za-z0-9._-]+|passflow%2Fpassflow%3A[A-Za-z0-9._%-]+' "${SCAN_FILES[@]}" || true
+}
+
+# No floating tag anywhere, plain or percent-encoded, nor a "tag: latest" line.
+report_hits "passflow image on the latest tag" < <(
+  [ "${#SCAN_FILES[@]}" -gt 0 ] || exit 0
+  grep -HnoiE 'passflow/passflow:latest|passflow%2Fpassflow%3Alatest|^[[:space:]]*tag:[[:space:]]*["'"'"']?latest' "${SCAN_FILES[@]}" || true
+)
+
+# One release: every image reference carries the same tag as render.yaml.
+other_tags() {
+  # Prints the file:line:ref lines whose tag is not exactly $TAG.
+  local line ref
+  while IFS= read -r line; do
+    ref="${line#*:*:}"
+    case "$ref" in
+      "passflow/passflow:$TAG" | "passflow%2Fpassflow%3A$TAG") ;;
+      *) printf '%s\n' "$line" ;;
+    esac
+  done
+}
+report_hits "passflow image tag other than $TAG" < <(image_refs Hn | other_tags)
+REF_COUNT="$(image_refs h | grep -c . || true)"
+if [ "$REF_COUNT" -ge 6 ]; then
+  ok "$REF_COUNT passflow image references found"
 else
-  while IFS= read -r line; do fail "$line: image tag must be latest"; done <<<"$BAD_TAGS"
+  fail "only $REF_COUNT passflow image references found, expected at least 6"
 fi
 
 # 6. Buttons
 echo "== buttons"
-if python3 -I scripts/check_buttons.py README.md; then
+if python3 -I scripts/check_buttons.py README.md "$TAG"; then
   ok "README.md buttons"
 else
   fail "README.md buttons"

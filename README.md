@@ -10,14 +10,14 @@ Deploy Passflow, a source-available auth server, on a platform you already use.
 | DigitalOcean | [![Deploy to DO](https://www.deploytodo.com/do-btn-blue.svg)](https://cloud.digitalocean.com/apps/new?repo=https://github.com/usepassflow/deploy/tree/main) | your managed cluster `passflow-db` | Postgres | about $25 |
 | Vercel | [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fusepassflow%2Fdeploy%2Ftree%2Fmain%2Fvercel&project-name=passflow&repository-name=passflow&env=PASSFLOW_EMERGENCY_LOGIN_CREDENTIALS&envDescription=Your%20first%20admin%20sign-in%2C%20typed%20as%20email%3Apassword.%20Remove%20it%20after%20you%20add%20a%20passkey.&envLink=https%3A%2F%2Fgithub.com%2Fusepassflow%2Fdeploy%23sign-in-the-first-time&stores=%5B%7B%22type%22%3A%22integration%22%2C%22integrationSlug%22%3A%22neon%22%2C%22productSlug%22%3A%22neon%22%2C%22protocol%22%3A%22storage%22%7D%5D) | Neon (created for you) | Postgres | $0 on Hobby (personal use), $20 on Pro |
 | Fly.io | [commands](fly/README.md) | Fly Managed Postgres, Neon or Supabase | Tigris bucket | about $8 |
-| Koyeb | [![Deploy to Koyeb](https://www.koyeb.com/static/images/deploy/button.svg)](https://app.koyeb.com/deploy?type=docker&name=passflow&image=docker.io%2Fpassflow%2Fpassflow%3Alatest&ports=8765%3Bhttp%3B%2F&env%5BPORT%5D=8765&env%5BDATABASE_URL%5D=REQUIRED&env%5BPASSFLOW_EMERGENCY_LOGIN_CREDENTIALS%5D=REQUIRED) | Neon or Supabase (you paste the URL) | Postgres | $0 to $6 |
+| Koyeb | [![Deploy to Koyeb](https://www.koyeb.com/static/images/deploy/button.svg)](https://app.koyeb.com/deploy?type=docker&name=passflow&image=docker.io%2Fpassflow%2Fpassflow%3Av0.77.1&ports=8765%3Bhttp%3B%2F&env%5BPORT%5D=8765&env%5BDATABASE_URL%5D=REQUIRED&env%5BPASSFLOW_EMERGENCY_LOGIN_CREDENTIALS%5D=REQUIRED) | Neon or Supabase (you paste the URL) | Postgres | $0 to $6 |
 | Railway | [spec](railway/README.md) | Railway Postgres | Railway bucket | from $5 |
 | Railway | [spec](railway/README.md) | Neon or Supabase (you paste the URL) | Railway bucket | from $5 |
 | Vultr | [script](vultr/README.md) | Vultr Managed Database, Neon or Supabase | Postgres | about $20 |
 
 Costs are rough, from each platform's pricing page in November 2026. Check before you deploy.
 
-Every template runs the same image, `docker.io/passflow/passflow:latest`. It listens on port 8765 and answers health checks at `/ping`.
+Every template runs the same pinned image, `docker.io/passflow/passflow:v0.77.1`. It listens on port 8765 and answers health checks at `/ping`.
 
 ## Before you click
 
@@ -29,9 +29,13 @@ doctl databases create passflow-db --engine pg --version 17 --size db-s-1vcpu-1g
 
 Wait until the cluster is online. Deploy the app in the same region. On the review page, click Attach Database and pick `passflow-db`. Then replace `<REQUIRED>` with your first admin sign-in.
 
-**Koyeb.** Replace both `REQUIRED` values on the review page before you deploy. For the sign-in, a Koyeb Secret (`{{ secret.NAME }}`) keeps it out of the plain variable list. After the deploy, set the service health check to HTTP `/ping` on port 8765 in the service settings.
+After the deploy, limit who can reach the database. Open Databases, then `passflow-db`, then Network Access. Click Add Trusted Sources, pick the `passflow` app under Applications, and save. If trusted sources were already on for the cluster, the app is already in the list. Trusted sources block every other connection, so add your own IP too if you connect from your machine.
+
+**Koyeb.** Replace both `REQUIRED` values on the review page before you deploy. The database URL must have `sslmode=require` (or `verify-full`). For the sign-in, a Koyeb Secret (`{{ secret.NAME }}`) keeps it out of the plain variable list. After the deploy, set the service health check to HTTP `/ping` on port 8765 in the service settings.
 
 **Vercel.** The Neon step creates the database for you.
+
+**Render.** The template sets an empty IP allow list on the database. That blocks every connection from outside Render.
 
 The placeholders `REQUIRED` and `<REQUIRED>` are not usable values. If you leave one in place, the server stops at start and says why. It never starts with a default sign-in, and it never starts with an empty database setting.
 
@@ -40,7 +44,7 @@ The placeholders `REQUIRED` and `<REQUIRED>` are not usable values. If you leave
 1. When you deploy, type `PASSFLOW_EMERGENCY_LOGIN_CREDENTIALS` as `email:password`, for example `you@example.com:<password>`. Use a long password with no comma.
 2. Open `https://<your-address>/adminpanel` and sign in with that email and password.
 3. Add a passkey to your account.
-4. Delete `PASSFLOW_EMERGENCY_LOGIN_CREDENTIALS` in the platform's settings and redeploy:
+4. Delete `PASSFLOW_EMERGENCY_LOGIN_CREDENTIALS` in the platform's settings and redeploy. The redeploy runs the same image tag as before:
    - Render: the service's Environment page.
    - DigitalOcean: the app's Settings.
    - Vercel: Settings, then Environment Variables. Then Redeploy.
@@ -71,8 +75,16 @@ Optional:
 
 Database URL tips:
 
-- Supabase: use the session pooler URL (port 5432) with `?sslmode=require`. On port 6543, add `&default_query_exec_mode=exec`.
-- Neon: paste the pooled URL as Neon gives it.
+- A URL you paste (Vultr, Koyeb, Railway with your own Postgres, Fly.io with Neon or Supabase) must have `sslmode=require` or `sslmode=verify-full` in its query. Without it the connection may fall back to plain text.
+- Supabase: use the session pooler URL (port 5432) and add `?sslmode=require`. On port 6543, add `&default_query_exec_mode=exec` too.
+- Neon: paste the pooled URL as Neon gives it. It already has `sslmode=require`.
+
+When the platform sets the URL for you:
+
+- Render: the template uses the internal URL. Render's internal connections support TLS but do not require it.
+- DigitalOcean: managed PostgreSQL requires TLS for all connections.
+- Vercel: Neon requires TLS for all connections.
+- Fly.io: Fly turns SSL on by default for all Managed Postgres connections.
 
 ## Where settings and keys live
 
@@ -90,15 +102,15 @@ Set `PASSFLOW_PUBLIC_URL`. A host name alone is fine; https is assumed. The plat
 
 ## Updates
 
-The templates use the `latest` image. Redeploy to update:
+The templates pin one Passflow release, `v0.77.1`. A redeploy runs the same version again. To update, change the tag to a newer release from the [tags on Docker Hub](https://hub.docker.com/r/passflow/passflow/tags), then redeploy:
 
-- Render: Manual Deploy.
-- DigitalOcean: Deploy.
-- Vercel: Redeploy without build cache.
-- Fly.io: `fly deploy`.
-- Koyeb: Redeploy.
-- Railway: Redeploy.
-- Vultr: see [its README](vultr/README.md).
+- Render: the service's Settings, Image URL. Then Manual Deploy.
+- DigitalOcean: the app's Settings, the `passflow` component, Source. Change the tag and save.
+- Vercel: the `FROM` line of `Dockerfile` in your copy of the repo. Push the change.
+- Fly.io: `[build] image` in `fly.toml`. Then `fly deploy`.
+- Koyeb: the service's Settings, Docker image. Then Redeploy.
+- Railway: the `Passflow` service's Settings, Source image.
+- Vultr: see [its README](vultr/README.md#updates).
 
 ## License
 

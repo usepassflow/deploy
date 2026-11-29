@@ -1,6 +1,8 @@
 """Checks the deploy buttons in a README.
 
-Usage: python3 -I scripts/check_buttons.py README.md
+Usage: python3 -I scripts/check_buttons.py README.md vX.Y.Z
+
+The second argument is the pinned Passflow release tag used across the repo.
 
 Every markdown image link [![alt](image)](target) must use an official button
 image and a target URL whose parameters match the files in this repo. Prints
@@ -15,7 +17,8 @@ from pathlib import Path
 
 REPO = "https://github.com/usepassflow/deploy"
 REPO_OWNER = "usepassflow"
-IMAGE = "docker.io/passflow/passflow:latest"
+IMAGE_PREFIX = "docker.io/passflow/passflow:"
+TAG_RE = re.compile(r"v\d+\.\d+\.\d+")
 CREDENTIALS = "PASSFLOW_EMERGENCY_LOGIN_CREDENTIALS"
 PLACEHOLDER = "REQUIRED"
 
@@ -39,7 +42,7 @@ def single(query: dict[str, list[str]], key: str) -> str | None:
     return values[0]
 
 
-def check_render(url, query, root: Path) -> list[str]:
+def check_render(url, query, root: Path, tag: str) -> list[str]:
     errors = []
     if url.path != "/deploy":
         errors.append(f"Render: path must be /deploy, got {url.path}")
@@ -50,7 +53,7 @@ def check_render(url, query, root: Path) -> list[str]:
     return errors
 
 
-def check_digitalocean(url, query, root: Path) -> list[str]:
+def check_digitalocean(url, query, root: Path, tag: str) -> list[str]:
     errors = []
     if url.path != "/apps/new":
         errors.append(f"DigitalOcean: path must be /apps/new, got {url.path}")
@@ -61,7 +64,7 @@ def check_digitalocean(url, query, root: Path) -> list[str]:
     return errors
 
 
-def check_vercel(url, query, root: Path) -> list[str]:
+def check_vercel(url, query, root: Path, tag: str) -> list[str]:
     errors = []
     if url.path != "/new/clone":
         errors.append(f"Vercel: path must be /new/clone, got {url.path}")
@@ -110,14 +113,18 @@ def check_vercel(url, query, root: Path) -> list[str]:
     return errors
 
 
-def check_koyeb(url, query, root: Path) -> list[str]:
+def check_koyeb(url, query, root: Path, tag: str) -> list[str]:
     errors = []
     if url.path != "/deploy":
         errors.append(f"Koyeb: path must be /deploy, got {url.path}")
     if single(query, "type") != "docker":
         errors.append("Koyeb: type must be docker")
-    if single(query, "image") != IMAGE:
-        errors.append(f"Koyeb: image must be {IMAGE}")
+    image = single(query, "image") or ""
+    image_tag = image[len(IMAGE_PREFIX):] if image.startswith(IMAGE_PREFIX) else ""
+    if not TAG_RE.fullmatch(image_tag):
+        errors.append(f"Koyeb: image must be {IMAGE_PREFIX}vX.Y.Z, got {image!r}")
+    elif image_tag != tag:
+        errors.append(f"Koyeb: image tag {image_tag} must match the repo tag {tag}")
     if not (single(query, "ports") or "").startswith("8765;"):
         errors.append("Koyeb: ports must start with 8765;")
     for key in ("DATABASE_URL", CREDENTIALS):
@@ -127,7 +134,7 @@ def check_koyeb(url, query, root: Path) -> list[str]:
     return errors
 
 
-def check_railway(url, query, root: Path) -> list[str]:
+def check_railway(url, query, root: Path, tag: str) -> list[str]:
     if not re.fullmatch(r"/new/template/[A-Za-z0-9_-]+", url.path):
         return [f"Railway: path must be /new/template/<code>, got {url.path}"]
     return []
@@ -142,7 +149,7 @@ CHECKS = {
 }
 
 
-def check_readme(readme: Path) -> list[str]:
+def check_readme(readme: Path, tag: str) -> list[str]:
     root = readme.resolve().parent
     text = readme.read_text(encoding="utf-8")
     errors: list[str] = []
@@ -170,7 +177,7 @@ def check_readme(readme: Path) -> list[str]:
                 continue
             platform, check = entry
             query = urllib.parse.parse_qs(url.query, keep_blank_values=True)
-            problems = check(url, query, root)
+            problems = check(url, query, root, tag)
             errors.extend(f"{where}: {p}" for p in problems)
             if not problems:
                 found.add(platform)
@@ -182,10 +189,13 @@ def check_readme(readme: Path) -> list[str]:
 
 
 def main(argv: list[str]) -> int:
-    if len(argv) != 2:
-        print("usage: check_buttons.py README.md", file=sys.stderr)
+    if len(argv) != 3:
+        print("usage: check_buttons.py README.md vX.Y.Z", file=sys.stderr)
         return 2
-    errors = check_readme(Path(argv[1]))
+    if not TAG_RE.fullmatch(argv[2]):
+        print(f"FAIL: repo tag must be vX.Y.Z, got {argv[2]!r}")
+        return 1
+    errors = check_readme(Path(argv[1]), argv[2])
     for error in errors:
         print(f"FAIL: {error}")
     return 1 if errors else 0

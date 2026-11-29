@@ -17,7 +17,7 @@ Passflow keeps its settings in a Tigris bucket and its data in Postgres.
    ```sh
    fly launch --copy-config --no-deploy --ha=false --name <your-app-name>
    ```
-   The image comes from `[build] image`. Your address will be `https://<your-app-name>.fly.dev`.
+   The image comes from `[build] image`, pinned to a Passflow release. Your address will be `https://<your-app-name>.fly.dev`.
 4. Create the settings bucket. This sets `BUCKET_NAME`, `AWS_ENDPOINT_URL_S3`, `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` on the app:
    ```sh
    fly storage create
@@ -28,13 +28,13 @@ Passflow keeps its settings in a Tigris bucket and its data in Postgres.
      fly mpg create
      fly mpg attach <cluster-id>
      ```
-     `attach` sets `DATABASE_URL`.
+     `attach` sets `DATABASE_URL`. Fly says SSL is on by default for all Managed Postgres connections.
    - Neon or Supabase. Type the URL into stdin so it stays out of your shell history:
      ```sh
      fly secrets import
-     DATABASE_URL=postgresql://<user>:<password>@<host>/<database>?sslmode=require
+     DATABASE_URL=postgresql://<user>:<password>@<host>:<port>/<database>?sslmode=require
      ```
-     Then press Ctrl-D.
+     Then press Ctrl-D. Keep `sslmode=require` (or `verify-full`) in the URL. Neon's URL already has it. For Supabase, use the session pooler URL on port 5432 and add it.
 6. Set the first admin sign-in the same way. Run `fly secrets import`, type the line below, then press Ctrl-D:
    ```
    PASSFLOW_EMERGENCY_LOGIN_CREDENTIALS=you@example.com:<password>

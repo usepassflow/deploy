@@ -13,7 +13,7 @@ Name the services exactly as below. The variable references depend on these name
 
 | Service | Kind | Name |
 |---|---|---|
-| app | Docker image `docker.io/passflow/passflow:latest` | `Passflow` |
+| app | Docker image `docker.io/passflow/passflow:v0.77.1` | `Passflow` |
 | database | Railway PostgreSQL | `Postgres` |
 | settings store | Storage Bucket | `Bucket` |
 
@@ -47,6 +47,10 @@ Railway buckets use virtual-hosted URLs. That is Passflow's default, so no path-
   - Restart Policy: On Failure, Max Retries `10`
   - Replicas: `1`
 
+### `Postgres` settings
+
+- Networking: no TCP proxy. If the composer adds one, delete it under Public Networking. The "After you deploy" text tells users to check this too.
+
 ## Template B: Passflow with your own Postgres
 
 Build it like Template A, without the `Postgres` service. Change one variable:
@@ -57,7 +61,7 @@ Build it like Template A, without the `Postgres` service. Change one variable:
 
 Description for `DATABASE_URL`:
 
-> Your Neon pooled URL, or your Supabase session pooler URL (port 5432) with ?sslmode=require.
+> Your Neon pooled URL, or your Supabase session pooler URL (port 5432). It must have ?sslmode=require (or verify-full).
 
 ## Overview text: After you deploy
 
@@ -66,8 +70,14 @@ End each template's overview with this section:
 > ### After you deploy
 >
 > Out of the box the database is one node with no backups. On a Pro workspace, open Postgres and turn on Backups (point-in-time recovery) and High Availability.
+>
+> Passflow reaches Postgres over the private network. Remove the database's public access: open Postgres, then Settings, then Networking, and delete the TCP proxy under Public Networking. With the Railway CLI, run `railway tcp-proxy list --service Postgres`, then `railway tcp-proxy delete <id>`.
 
-For Template B, the backups are set in Neon or Supabase instead.
+For Template B, leave out the TCP proxy paragraph. The backups are set in Neon or Supabase instead.
+
+## Updates
+
+The image is pinned to a Passflow release. To update, open the `Passflow` service, then Settings, then Source. Change the image tag to a newer release from the [tags on Docker Hub](https://hub.docker.com/r/passflow/passflow/tags) and deploy.
 
 ## Buttons
 
