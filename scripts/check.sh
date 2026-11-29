@@ -161,6 +161,9 @@ assert_yq "$RENDER" '.databases[0].plan == "basic-256mb"' 'databases[0].plan is 
 assert_yq "$RENDER" '[.services[0].envVars[] | select(.key == "PASSFLOW_EMERGENCY_LOGIN_CREDENTIALS")] | length == 1' 'one PASSFLOW_EMERGENCY_LOGIN_CREDENTIALS entry'
 assert_yq "$RENDER" '.services[0].envVars[] | select(.key == "PASSFLOW_EMERGENCY_LOGIN_CREDENTIALS") | .sync == false' 'PASSFLOW_EMERGENCY_LOGIN_CREDENTIALS has sync: false'
 assert_yq "$RENDER" '.services[0].envVars[] | select(.key == "PASSFLOW_EMERGENCY_LOGIN_CREDENTIALS") | has("value") | not' 'PASSFLOW_EMERGENCY_LOGIN_CREDENTIALS has no value'
+assert_yq "$RENDER" '[.services[0].envVars[] | select(.key == "TRUSTED_PROXY_IPS")] | length == 1' 'one TRUSTED_PROXY_IPS entry'
+assert_yq "$RENDER" '.services[0].envVars[] | select(.key == "TRUSTED_PROXY_IPS") | .value | split(",") | contains(["10.0.0.0/8"])' 'TRUSTED_PROXY_IPS has 10.0.0.0/8'
+assert_yq "$RENDER" '.services[0].envVars[] | select(.key == "TRUSTED_PROXY_IPS") | .value | split(",") | contains(["104.16.0.0/13"])' 'TRUSTED_PROXY_IPS has 104.16.0.0/13'
 
 DO=.do/deploy.template.yaml
 do_env() {

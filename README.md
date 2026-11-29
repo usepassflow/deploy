@@ -37,6 +37,10 @@ After the deploy, limit who can reach the database. Open Databases, then `passfl
 
 **Render.** The template sets an empty IP allow list on the database. That blocks every connection from outside Render.
 
+Render needs a card on file for the paid plans, and the Blueprint page shows no price. The template uses Starter ($7) and Basic-256mb ($6): about $13 a month.
+
+Render sends traffic through Cloudflare, then its own load balancer. So the template sets `TRUSTED_PROXY_IPS` to the private ranges plus Cloudflare's published ranges ([IPv4](https://www.cloudflare.com/ips-v4), [IPv6](https://www.cloudflare.com/ips-v6)). Passflow then sees the real client IP. If Cloudflare publishes new ranges, update the value.
+
 The placeholders `REQUIRED` and `<REQUIRED>` are not usable values. If you leave one in place, the server stops at start and says why. It never starts with a default sign-in, and it never starts with an empty database setting.
 
 ## Sign in the first time
@@ -71,7 +75,7 @@ When only `DATABASE_URL` is set, settings live in Postgres. When `BUCKET_NAME` a
 Optional:
 
 - `PASSFLOW_DATA_ENCRYPTION_KEY`: needed before you add an identity provider connection. Base64 of at least 32 bytes.
-- `TRUSTED_PROXY_IPS`: only for intranet installs.
+- `TRUSTED_PROXY_IPS`: the proxies whose forwarding headers Passflow trusts. It replaces the default private ranges, so list them too. The Render template sets it; elsewhere, set it for an intranet install.
 
 Database URL tips:
 
