@@ -35,8 +35,6 @@ Trusted sources block every other connection, so if you connect from your machin
 
 The cluster costs about $15 a month ($13 for the node, $2.15 for storage) and the app $12: about $27 in total.
 
-DigitalOcean sends traffic through Cloudflare, so the template sets `TRUSTED_PROXY_IPS` to the private ranges plus Cloudflare's published ranges, the same value as the Render template. Passflow then sees the real client IP. If Cloudflare publishes new ranges, update both templates.
-
 **Koyeb.** New Koyeb accounts get no free plan: they need a card and the Pro plan. Replace both `REQUIRED` values on the review page before you deploy. The database URL must have `sslmode=require` (or `verify-full`). For the sign-in, a Koyeb Secret (`{{ secret.NAME }}`) keeps it out of the plain variable list. After the deploy, set the service health check to HTTP `/ping` on port 8765 in the service settings.
 
 **Vercel.** The Neon step creates the database for you. The template runs Passflow in Vercel's `iad1` region (Washington, D.C.), so pick Neon's US East (N. Virginia) `aws-us-east-1` region when the button asks. A database far from the app makes the first start time out, because the first start sets up the database over many round trips, and it slows every request after that. If the first request still answers `500 FUNCTION_INVOCATION_FAILED`, wait a minute and reload: the setup finishes over the next starts. The Neon step also ticks its Auth option by default. Passflow doesn't need it, so you can untick it.
@@ -44,8 +42,6 @@ DigitalOcean sends traffic through Cloudflare, so the template sets `TRUSTED_PRO
 **Render.** The template sets an empty IP allow list on the database. That blocks every connection from outside Render.
 
 Render needs a card on file for the paid plans, and the Blueprint page shows no price. The template uses Starter ($7) and Basic-256mb ($6): about $13 a month.
-
-Render sends traffic through Cloudflare, then its own load balancer. So the template sets `TRUSTED_PROXY_IPS` to the private ranges plus Cloudflare's published ranges ([IPv4](https://www.cloudflare.com/ips-v4), [IPv6](https://www.cloudflare.com/ips-v6)). Passflow then sees the real client IP. If Cloudflare publishes new ranges, update the value.
 
 The placeholders `REQUIRED` and `<REQUIRED>` are not usable values. If you leave one in place, the server stops at start and says why. It never starts with a default sign-in, and it never starts with an empty database setting.
 
@@ -81,7 +77,7 @@ When only `DATABASE_URL` is set, settings live in Postgres. When `BUCKET_NAME` a
 Optional:
 
 - `PASSFLOW_DATA_ENCRYPTION_KEY`: needed before you add an identity provider connection. Base64 of at least 32 bytes.
-- `TRUSTED_PROXY_IPS`: the proxies whose forwarding headers Passflow trusts. It replaces the default private ranges, so list them too. The Render and DigitalOcean templates set it; elsewhere, set it for an intranet install.
+- `TRUSTED_PROXY_IPS`: the proxies whose forwarding headers Passflow trusts. It replaces the default private ranges, so list them too. Set it for an intranet install.
 
 Database URL tips:
 

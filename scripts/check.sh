@@ -161,9 +161,6 @@ assert_yq "$RENDER" '.databases[0].plan == "basic-256mb"' 'databases[0].plan is 
 assert_yq "$RENDER" '[.services[0].envVars[] | select(.key == "PASSFLOW_EMERGENCY_LOGIN_CREDENTIALS")] | length == 1' 'one PASSFLOW_EMERGENCY_LOGIN_CREDENTIALS entry'
 assert_yq "$RENDER" '.services[0].envVars[] | select(.key == "PASSFLOW_EMERGENCY_LOGIN_CREDENTIALS") | .sync == false' 'PASSFLOW_EMERGENCY_LOGIN_CREDENTIALS has sync: false'
 assert_yq "$RENDER" '.services[0].envVars[] | select(.key == "PASSFLOW_EMERGENCY_LOGIN_CREDENTIALS") | has("value") | not' 'PASSFLOW_EMERGENCY_LOGIN_CREDENTIALS has no value'
-assert_yq "$RENDER" '[.services[0].envVars[] | select(.key == "TRUSTED_PROXY_IPS")] | length == 1' 'one TRUSTED_PROXY_IPS entry'
-assert_yq "$RENDER" '.services[0].envVars[] | select(.key == "TRUSTED_PROXY_IPS") | .value | split(",") | contains(["10.0.0.0/8"])' 'TRUSTED_PROXY_IPS has 10.0.0.0/8'
-assert_yq "$RENDER" '.services[0].envVars[] | select(.key == "TRUSTED_PROXY_IPS") | .value | split(",") | contains(["104.16.0.0/13"])' 'TRUSTED_PROXY_IPS has 104.16.0.0/13'
 
 DO=.do/deploy.template.yaml
 do_env() {
@@ -181,8 +178,10 @@ assert_yq "$DO" "$(do_env DATABASE_URL '${passflow-db.DATABASE_URL}')" 'DATABASE
 # shellcheck disable=SC2016
 assert_yq "$DO" "$(do_env PASSFLOW_PUBLIC_URL '${APP_URL}')" 'PASSFLOW_PUBLIC_URL is ${APP_URL}'
 assert_yq "$DO" "$(do_env PASSFLOW_EMERGENCY_LOGIN_CREDENTIALS '<REQUIRED>')" 'PASSFLOW_EMERGENCY_LOGIN_CREDENTIALS is <REQUIRED>'
-RENDER_PROXIES=$(yq '.services[0].envVars[] | select(.key == "TRUSTED_PROXY_IPS") | .value' "$RENDER")
-assert_yq "$DO" "$(do_env TRUSTED_PROXY_IPS "$RENDER_PROXIES")" 'TRUSTED_PROXY_IPS equals the render.yaml value'
+# Trusting a shared proxy network such as Cloudflare's lets any of its
+# customers forge X-Forwarded-For, so no template sets TRUSTED_PROXY_IPS.
+assert_yq "$RENDER" '[.services[].envVars[]? | select(.key == "TRUSTED_PROXY_IPS")] | length == 0' 'no TRUSTED_PROXY_IPS'
+assert_yq "$DO" '[.spec.services[].envs[]? | select(.key == "TRUSTED_PROXY_IPS")] | length == 0' 'no TRUSTED_PROXY_IPS'
 
 if jq -e '.framework == "container"' vercel/vercel.json >/dev/null 2>&1; then
   ok "vercel/vercel.json: framework is container"
