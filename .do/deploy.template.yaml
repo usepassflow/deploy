@@ -25,6 +25,9 @@ spec:
         - key: PASSFLOW_PUBLIC_URL
           scope: RUN_TIME
           value: ${APP_URL}
+        - key: CLIENT_IP_HEADER
+          scope: RUN_TIME
+          value: do-connecting-ip
         - key: PASSFLOW_EMERGENCY_LOGIN_CREDENTIALS
           scope: RUN_TIME
           type: SECRET

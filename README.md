@@ -33,6 +33,8 @@ Wait until the cluster is online. Deploy the app in the same region. The button 
 
 Trusted sources block every other connection, so if you connect from your machine, add your own IP under Databases, `passflow-db`, Network Access.
 
+The template sets `CLIENT_IP_HEADER`, so Passflow records the visitor's address.
+
 The cluster costs about $15 a month ($13 for the node, $2.15 for storage) and the app $12: about $27 in total.
 
 **Koyeb.** New Koyeb accounts get no free plan: they need a card and the Pro plan. Replace both `REQUIRED` values on the review page before you deploy. The database URL must have `sslmode=require` (or `verify-full`). For the sign-in, a Koyeb Secret (`{{ secret.NAME }}`) keeps it out of the plain variable list. After the deploy, set the service health check to HTTP `/ping` on port 8765 in the service settings.
