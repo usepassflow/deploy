@@ -13,7 +13,7 @@ DOMAIN=""
 DATABASE_URL=""
 PASSFLOW_EMERGENCY_LOGIN_CREDENTIALS=""
 
-IMAGE="docker.io/passflow/passflow:v0.80.0"
+IMAGE="docker.io/passflow/passflow:v0.85.0"
 CADDY_IMAGE="docker.io/library/caddy:2.11.9"
 CONF_DIR="/etc/passflow"
 NETWORK="passflow"

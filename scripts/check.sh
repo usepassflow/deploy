@@ -178,11 +178,20 @@ assert_yq "$DO" "$(do_env DATABASE_URL '${passflow-db.DATABASE_URL}')" 'DATABASE
 # shellcheck disable=SC2016
 assert_yq "$DO" "$(do_env PASSFLOW_PUBLIC_URL '${APP_URL}')" 'PASSFLOW_PUBLIC_URL is ${APP_URL}'
 assert_yq "$DO" "$(do_env PASSFLOW_EMERGENCY_LOGIN_CREDENTIALS '<REQUIRED>')" 'PASSFLOW_EMERGENCY_LOGIN_CREDENTIALS is <REQUIRED>'
+# Trusting a shared proxy network such as Cloudflare's lets any of its
+# customers forge X-Forwarded-For, so no template sets TRUSTED_PROXY_IPS.
+assert_yq "$RENDER" '[.services[].envVars[]? | select(.key == "TRUSTED_PROXY_IPS")] | length == 0' 'no TRUSTED_PROXY_IPS'
+assert_yq "$DO" '[.spec.services[].envs[]? | select(.key == "TRUSTED_PROXY_IPS")] | length == 0' 'no TRUSTED_PROXY_IPS'
 
 if jq -e '.framework == "container"' vercel/vercel.json >/dev/null 2>&1; then
   ok "vercel/vercel.json: framework is container"
 else
   fail "vercel/vercel.json: framework must be container"
+fi
+if jq -e '.regions == ["iad1"]' vercel/vercel.json >/dev/null 2>&1; then
+  ok "vercel/vercel.json: regions is [iad1]"
+else
+  fail "vercel/vercel.json: regions must be [iad1], next to the Neon region the README names"
 fi
 EXPECTED_DOCKERFILE="FROM passflow/passflow:$TAG
 ENV PORT=80"

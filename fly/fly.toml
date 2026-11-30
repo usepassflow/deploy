@@ -1,5 +1,5 @@
 [build]
-  image = "docker.io/passflow/passflow:v0.80.0"
+  image = "docker.io/passflow/passflow:v0.85.0"
 
 [env]
   PORT = "8765"

@@ -26,7 +26,7 @@ Vultr has no deploy button. [`cloud-init.sh`](cloud-init.sh) sets up a server fo
 
 ## Updates
 
-The script pins `docker.io/passflow/passflow:v0.80.0`. To update, pick a newer release from the [tags on Docker Hub](https://hub.docker.com/r/passflow/passflow/tags) and run:
+The script pins `docker.io/passflow/passflow:v0.85.0`. To update, pick a newer release from the [tags on Docker Hub](https://hub.docker.com/r/passflow/passflow/tags) and run:
 
 ```sh
 IMAGE="docker.io/passflow/passflow:<tag>"
