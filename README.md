@@ -41,6 +41,8 @@ The cluster costs about $15 a month ($13 for the node, $2.15 for storage) and th
 
 **Render.** The template sets an empty IP allow list on the database. That blocks every connection from outside Render.
 
+The template sets `CLIENT_IP_HEADER`, so Passflow records the visitor's address.
+
 Render needs a card on file for the paid plans, and the Blueprint page shows no price. The template uses Starter ($7) and Basic-256mb ($6): about $13 a month.
 
 The placeholders `REQUIRED` and `<REQUIRED>` are not usable values. If you leave one in place, the server stops at start and says why. It never starts with a default sign-in, and it never starts with an empty database setting.
