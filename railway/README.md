@@ -13,7 +13,7 @@ Name the services exactly as below. The variable references depend on these name
 
 | Service | Kind | Name |
 |---|---|---|
-| app | Docker image `passflow/passflow:v0.95.0` (the composer refuses the `docker.io/` prefix) | `Passflow` |
+| app | Docker image `passflow/passflow:v0.100.1` (the composer refuses the `docker.io/` prefix) | `Passflow` |
 | database | Railway PostgreSQL | `Postgres` |
 | settings store | Storage Bucket | `Bucket` |
 
@@ -24,11 +24,16 @@ Name the services exactly as below. The variable references depend on these name
 | `DATABASE_URL` | `${{Postgres.DATABASE_URL}}` | Postgres connection URL. Passflow keeps users and sessions there. |
 | `BUCKET_NAME` | `${{Bucket.BUCKET}}` | Name of the bucket that holds Passflow's settings and keys. |
 | `AWS_ENDPOINT_URL_S3` | `${{Bucket.ENDPOINT}}` | S3 endpoint of the bucket. |
-| `AWS_REGION` | `${{Bucket.REGION}}` | Region of the bucket. |
+| `AWS_REGION` | `auto` | Region name for the bucket's S3 endpoint. Railway buckets use auto. |
 | `AWS_ACCESS_KEY_ID` | `${{Bucket.ACCESS_KEY_ID}}` | Access key ID for the bucket. |
 | `AWS_SECRET_ACCESS_KEY` | `${{Bucket.SECRET_ACCESS_KEY}}` | Secret access key for the bucket. |
 | `PORT` | `8765` | Port Passflow listens on. Keep it the same as the public domain's target port. |
+| `CLIENT_IP_HEADER` | `X-Real-IP` | Header Railway writes the user's address into. Passflow records that address. |
 | `PASSFLOW_EMERGENCY_LOGIN_CREDENTIALS` | Empty, required, no default. Do not use `${{secret()}}`: the user must type it. | Your first admin sign-in, typed as email:password. No comma in the password. Remove it after you add a passkey. |
+
+Type `auto` for `AWS_REGION`. Do not use the bucket's `REGION` reference: it gave `iad`, which Passflow refuses, and the server did not start.
+
+Without `CLIENT_IP_HEADER`, Passflow records the address of Railway's edge. It is not tested with Railway's "Enable CDN Caching" on. Leave that off, or check the recorded address after you turn it on.
 
 Do not set `PASSFLOW_PUBLIC_URL`. Passflow reads `RAILWAY_PUBLIC_DOMAIN` on its first start.
 
@@ -56,10 +61,10 @@ Build it like Template A, without the `Postgres` service. Use the same image, va
 
 ## Publishing
 
-The publish form takes a description of 25 to 75 characters, a category, an icon, a description for every variable (the tables above) and an overview.
+The publish form takes a description of 25 to 75 characters, a category, an icon URL, a description for every variable (the tables above) and an overview.
 
-- Category, both templates: Authentication, if the form lists it. If not, Other.
-- Icon, both templates and the `Passflow` service: the Passflow logo, square, with a transparent background.
+- Category, both templates: Authentication.
+- Icon, both templates and the `Passflow` service: the Passflow logo, square, with a transparent background. The composer takes a URL: `https://raw.githubusercontent.com/usepassflow/deploy/main/assets/passflow.png`
 
 ### Template A
 
@@ -104,6 +109,8 @@ The template fills in the database and bucket variables, so you type one value: 
 Set up backups before you store real users. Open Postgres and look for Backups and High Availability. They may need a Pro workspace.
 
 Check that the database has no public access. Open Postgres, then Settings, then Networking, and delete any TCP proxy under Public Networking. With the Railway CLI, run `railway tcp-proxy list --service Postgres`, then `railway tcp-proxy delete <id>`.
+
+Leave Railway's "Enable CDN Caching" off for the `Passflow` service. If you turn it on, sign in and check that Passflow still records your own address.
 ```
 
 ### Template B
@@ -148,6 +155,8 @@ The template fills in the bucket variables, so you type two values: your databas
 ### After you deploy
 
 Set up backups in Neon or Supabase before you store real users.
+
+Leave Railway's "Enable CDN Caching" off for the `Passflow` service. If you turn it on, sign in and check that Passflow still records your own address.
 ```
 
 ## Updates

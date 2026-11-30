@@ -3,7 +3,7 @@ services:
     name: passflow
     runtime: image
     image:
-      url: docker.io/passflow/passflow:v0.95.0 # ggignore: public image name, not a credential
+      url: docker.io/passflow/passflow:v0.100.1 # ggignore: public image name, not a credential
     plan: starter
     healthCheckPath: /ping
     autoDeployTrigger: "off"

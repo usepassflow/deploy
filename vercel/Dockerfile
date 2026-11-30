@@ -1,2 +1,2 @@
-FROM passflow/passflow:v0.95.0
+FROM passflow/passflow:v0.100.1
 ENV PORT=80
