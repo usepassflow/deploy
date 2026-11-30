@@ -123,6 +123,10 @@ The templates pin one Passflow release, `v0.100.1`. A redeploy runs the same ver
 - Railway: the `Passflow` service's Settings, Source image.
 - Vultr: see [its README](vultr/README.md#updates).
 
+## Releasing
+
+For maintainers: when the pinned version here moves, edit both Railway templates to the new image tag and deploy one from scratch. Keep the full version tag as the pin. A minor tag such as `0.100` moves with each patch, so a redeploy could run a different version.
+
 ## License
 
 The templates in this repo are under the [MIT License](LICENSE). The Passflow server image they deploy is under the Passflow Commercial Source License (source-available). The Passflow name and logo are not covered by the MIT License.
