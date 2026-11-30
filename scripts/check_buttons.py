@@ -32,6 +32,14 @@ BUTTON_IMAGES = {
 
 REQUIRED_PLATFORMS = ("render", "digitalocean", "vercel", "koyeb")
 
+# The published Railway templates. Each needs its own button.
+RAILWAY_PATHS = ("/deploy/passflow", "/deploy/passflow-with-your-own-postgres")
+RAILWAY_QUERY = {
+    "utm_medium": ["integration"],
+    "utm_source": ["template"],
+    "utm_campaign": ["generic"],
+}
+
 IMAGE_LINK = re.compile(r"\[!\[[^\]]*\]\(([^)\s]+)\)\]\(([^)\s]+)\)")
 
 
@@ -135,9 +143,12 @@ def check_koyeb(url, query, root: Path, tag: str) -> list[str]:
 
 
 def check_railway(url, query, root: Path, tag: str) -> list[str]:
-    if not re.fullmatch(r"/new/template/[A-Za-z0-9_-]+", url.path):
-        return [f"Railway: path must be /new/template/<code>, got {url.path}"]
-    return []
+    errors = []
+    if url.path not in RAILWAY_PATHS:
+        errors.append(f"Railway: path must be one of {', '.join(RAILWAY_PATHS)}, got {url.path}")
+    if query != RAILWAY_QUERY:
+        errors.append("Railway: the query must hold the three utm values and nothing else")
+    return errors
 
 
 CHECKS = {
@@ -154,6 +165,7 @@ def check_readme(readme: Path, tag: str) -> list[str]:
     text = readme.read_text(encoding="utf-8")
     errors: list[str] = []
     found: set[str] = set()
+    railway_found: set[str] = set()
 
     for line_no, line in enumerate(text.splitlines(), start=1):
         for image, target in IMAGE_LINK.findall(line):
@@ -181,10 +193,15 @@ def check_readme(readme: Path, tag: str) -> list[str]:
             errors.extend(f"{where}: {p}" for p in problems)
             if not problems:
                 found.add(platform)
+                if platform == "railway":
+                    railway_found.add(url.path)
 
     for platform in REQUIRED_PLATFORMS:
         if platform not in found:
             errors.append(f"{readme}: no valid {platform} button")
+    for path in RAILWAY_PATHS:
+        if path not in railway_found:
+            errors.append(f"{readme}: no valid Railway button for {path}")
     return errors
 
 
