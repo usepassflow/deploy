@@ -1,11 +1,13 @@
 # Passflow on Railway
 
-Railway templates live in the Railway dashboard, not in this repo. This page is the spec for building them in the template composer. It also holds the text for publishing them.
+Railway templates live in the Railway dashboard, not in this repo. This page is the spec they were built from in the template composer. It also holds the text they were published with.
 
-There are two templates:
+There are two published templates:
 
-- **Passflow**: Railway Postgres and a Railway Bucket.
-- **Passflow with your own Postgres**: Neon or Supabase, and a Railway Bucket.
+- [**Passflow**](https://railway.com/deploy/passflow): Railway Postgres and a Railway Bucket.
+- [**Passflow with your own Postgres**](https://railway.com/deploy/passflow-with-your-own-postgres): Neon or Supabase, and a Railway Bucket.
+
+Both were deployed from scratch on v0.100.1 on 2026-11-30 (UTC). Passflow was healthy with no restarts, sign-in worked and the right address was recorded. On the second, a forged header was not recorded and data survived a redeploy.
 
 Name the services exactly as below. The variable references depend on these names.
 
@@ -61,7 +63,9 @@ Build it like Template A, without the `Postgres` service. Use the same image, va
 
 ## Publishing
 
-The publish form takes a description of 25 to 75 characters, a category, an icon URL, a description for every variable (the tables above) and an overview.
+The publish form takes a description of 25 to 75 characters, a category, an icon URL, a description for every variable (the tables above) and an overview. Railway strips text in angle brackets, so the overview must not hold any.
+
+Before it publishes, the dialog asks you to confirm that the template is your own work, that you have deployed and tested it, and that you will maintain it and support the people who deploy it.
 
 - Category, both templates: Authentication.
 - Icon, both templates and the `Passflow` service: the Passflow logo, square, with a transparent background. The composer takes a URL: `https://raw.githubusercontent.com/usepassflow/deploy/main/assets/passflow.png`
@@ -108,7 +112,7 @@ The template fills in the database and bucket variables, so you type one value: 
 
 Set up backups before you store real users. Open Postgres and look for Backups and High Availability. They may need a Pro workspace.
 
-Check that the database has no public access. Open Postgres, then Settings, then Networking, and delete any TCP proxy under Public Networking. With the Railway CLI, run `railway tcp-proxy list --service Postgres`, then `railway tcp-proxy delete <id>`.
+Check that the database has no public access. Open Postgres, then Settings, then Networking, and delete any TCP proxy under Public Networking. With the Railway CLI, run `railway tcp-proxy list --service Postgres`, then `railway tcp-proxy delete TCP_PROXY_ID`.
 
 Leave Railway's "Enable CDN Caching" off for the `Passflow` service. If you turn it on, sign in and check that Passflow still records your own address.
 ```
@@ -161,14 +165,15 @@ Leave Railway's "Enable CDN Caching" off for the `Passflow` service. If you turn
 
 ## Updates
 
-The image is pinned to a Passflow release. To update, open the `Passflow` service, then Settings, then Source. Change the image tag to a newer release from the [tags on Docker Hub](https://hub.docker.com/r/passflow/passflow/tags) and deploy.
+The image is pinned to a Passflow release. To update your own deploy, open the `Passflow` service, then Settings, then Source. Change the image tag to a newer release from the [tags on Docker Hub](https://hub.docker.com/r/passflow/passflow/tags) and deploy.
+
+To move a published template to a newer release, edit the template in the composer and change its image tag there. Do it for both templates.
 
 ## Buttons
 
-Once both templates are published, the main README gets one button for each:
+The main README has one button for each template:
 
 ```markdown
-[![Deploy on Railway](https://railway.com/button.svg)](https://railway.com/new/template/<code>?utm_medium=integration&utm_source=button&utm_campaign=passflow)
+[![Deploy on Railway](https://railway.com/button.svg)](https://railway.com/deploy/passflow?utm_medium=integration&utm_source=template&utm_campaign=generic)
+[![Deploy on Railway](https://railway.com/button.svg)](https://railway.com/deploy/passflow-with-your-own-postgres?utm_medium=integration&utm_source=template&utm_campaign=generic)
 ```
-
-`<code>` is the template's code from the Railway dashboard.

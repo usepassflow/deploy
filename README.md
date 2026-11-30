@@ -11,8 +11,8 @@ Deploy Passflow, a source-available auth server, on a platform you already use.
 | Vercel | [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fusepassflow%2Fdeploy%2Ftree%2Fmain%2Fvercel&project-name=passflow&repository-name=passflow&env=PASSFLOW_EMERGENCY_LOGIN_CREDENTIALS&envDescription=Your%20first%20admin%20sign-in%2C%20typed%20as%20email%3Apassword.%20Remove%20it%20after%20you%20add%20a%20passkey.&envLink=https%3A%2F%2Fgithub.com%2Fusepassflow%2Fdeploy%23sign-in-the-first-time&stores=%5B%7B%22type%22%3A%22integration%22%2C%22integrationSlug%22%3A%22neon%22%2C%22productSlug%22%3A%22neon%22%2C%22protocol%22%3A%22storage%22%7D%5D) | Neon (created for you) | Postgres | $0 on Hobby (personal use), $20 on Pro |
 | Fly.io | [commands](fly/README.md) | Fly Managed Postgres, Neon or Supabase | Tigris bucket | about $8 |
 | Koyeb | [![Deploy to Koyeb](https://www.koyeb.com/static/images/deploy/button.svg)](https://app.koyeb.com/deploy?type=docker&name=passflow&image=docker.io%2Fpassflow%2Fpassflow%3Av0.100.1&ports=8765%3Bhttp%3B%2F&env%5BPORT%5D=8765&env%5BDATABASE_URL%5D=REQUIRED&env%5BPASSFLOW_EMERGENCY_LOGIN_CREDENTIALS%5D=REQUIRED) | Neon or Supabase (you paste the URL) | Postgres | Pro plan, from $29 for new accounts |
-| Railway | [spec](railway/README.md) | Railway Postgres | Railway bucket | from $5 ([Hobby plan](https://docs.railway.com/pricing/plans), usage over $5 is extra) |
-| Railway | [spec](railway/README.md) | Neon or Supabase (you paste the URL) | Railway bucket | from $5 ([Hobby plan](https://docs.railway.com/pricing/plans), usage over $5 is extra) |
+| Railway | [![Deploy on Railway](https://railway.com/button.svg)](https://railway.com/deploy/passflow?utm_medium=integration&utm_source=template&utm_campaign=generic) ([spec](railway/README.md)) | Railway Postgres | Railway bucket | from $5 ([Hobby plan](https://docs.railway.com/pricing/plans), usage over $5 is extra) |
+| Railway | [![Deploy on Railway](https://railway.com/button.svg)](https://railway.com/deploy/passflow-with-your-own-postgres?utm_medium=integration&utm_source=template&utm_campaign=generic) ([spec](railway/README.md)) | Neon or Supabase (you paste the URL) | Railway bucket | from $5 ([Hobby plan](https://docs.railway.com/pricing/plans), usage over $5 is extra) |
 | Vultr | [script](vultr/README.md) | Vultr Managed Database, Neon or Supabase | Postgres | about $20 |
 
 Costs are rough, from each platform's pricing page in November 2026. Check before you deploy.
@@ -105,7 +105,7 @@ This is good enough for a one-click install. For production, keep the settings i
 
 ## First start
 
-Servers that start together take turns setting up Postgres. The Fly.io and Vultr templates and the Railway spec set a restart policy. On the other platforms, if the server stays down, redeploy.
+Servers that start together take turns setting up Postgres. The Fly.io, Vultr and Railway templates set a restart policy. On the other platforms, if the server stays down, redeploy.
 
 ## Change the address
 
@@ -122,6 +122,10 @@ The templates pin one Passflow release, `v0.100.1`. A redeploy runs the same ver
 - Koyeb: the service's Settings, Docker image. Then Redeploy.
 - Railway: the `Passflow` service's Settings, Source image.
 - Vultr: see [its README](vultr/README.md#updates).
+
+## Releasing
+
+For maintainers: when the pinned version here moves, edit both Railway templates to the new image tag and deploy one from scratch. Keep the full version tag as the pin. A minor tag such as `0.100` moves with each patch, so a redeploy could run a different version.
 
 ## License
 
