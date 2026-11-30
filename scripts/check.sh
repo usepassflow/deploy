@@ -161,6 +161,14 @@ assert_yq "$RENDER" '.databases[0].plan == "basic-256mb"' 'databases[0].plan is 
 assert_yq "$RENDER" '[.services[0].envVars[] | select(.key == "PASSFLOW_EMERGENCY_LOGIN_CREDENTIALS")] | length == 1' 'one PASSFLOW_EMERGENCY_LOGIN_CREDENTIALS entry'
 assert_yq "$RENDER" '.services[0].envVars[] | select(.key == "PASSFLOW_EMERGENCY_LOGIN_CREDENTIALS") | .sync == false' 'PASSFLOW_EMERGENCY_LOGIN_CREDENTIALS has sync: false'
 assert_yq "$RENDER" '.services[0].envVars[] | select(.key == "PASSFLOW_EMERGENCY_LOGIN_CREDENTIALS") | has("value") | not' 'PASSFLOW_EMERGENCY_LOGIN_CREDENTIALS has no value'
+assert_yq "$RENDER" '[.services[0].envVars[] | select(.key == "CLIENT_IP_HEADER") | .value] | join("\n") == "CF-Connecting-IP"' 'CLIENT_IP_HEADER is CF-Connecting-IP'
+# Passflow reads CLIENT_IP_HEADER from v0.92.0 on.
+IFS=. read -r tag_major tag_minor _ <<<"${TAG#v}"
+if [ "$tag_major" -gt 0 ] || [ "$tag_minor" -ge 92 ]; then
+  ok "$TAG reads CLIENT_IP_HEADER"
+else
+  fail "CLIENT_IP_HEADER needs v0.92.0 or newer, the pin is $TAG"
+fi
 
 DO=.do/deploy.template.yaml
 do_env() {
@@ -178,6 +186,7 @@ assert_yq "$DO" "$(do_env DATABASE_URL '${passflow-db.DATABASE_URL}')" 'DATABASE
 # shellcheck disable=SC2016
 assert_yq "$DO" "$(do_env PASSFLOW_PUBLIC_URL '${APP_URL}')" 'PASSFLOW_PUBLIC_URL is ${APP_URL}'
 assert_yq "$DO" "$(do_env PASSFLOW_EMERGENCY_LOGIN_CREDENTIALS '<REQUIRED>')" 'PASSFLOW_EMERGENCY_LOGIN_CREDENTIALS is <REQUIRED>'
+assert_yq "$DO" "$(do_env CLIENT_IP_HEADER 'do-connecting-ip')" 'CLIENT_IP_HEADER is do-connecting-ip'
 # Trusting a shared proxy network such as Cloudflare's lets any of its
 # customers forge X-Forwarded-For, so no template sets TRUSTED_PROXY_IPS.
 assert_yq "$RENDER" '[.services[].envVars[]? | select(.key == "TRUSTED_PROXY_IPS")] | length == 0' 'no TRUSTED_PROXY_IPS'
