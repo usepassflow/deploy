@@ -1,6 +1,6 @@
 # Passflow on Railway
 
-Railway templates live in the Railway dashboard, not in this repo. This page is the spec for building them in the template composer. It also holds the text for each template's overview.
+Railway templates live in the Railway dashboard, not in this repo. This page is the spec for building them in the template composer. It also holds the text for publishing them.
 
 There are two templates:
 
@@ -13,26 +13,22 @@ Name the services exactly as below. The variable references depend on these name
 
 | Service | Kind | Name |
 |---|---|---|
-| app | Docker image `docker.io/passflow/passflow:v0.85.0` | `Passflow` |
+| app | Docker image `passflow/passflow:v0.85.0` (the composer refuses the `docker.io/` prefix) | `Passflow` |
 | database | Railway PostgreSQL | `Postgres` |
 | settings store | Storage Bucket | `Bucket` |
 
 ### `Passflow` variables
 
-| Variable | Value |
-|---|---|
-| `DATABASE_URL` | `${{Postgres.DATABASE_URL}}` |
-| `BUCKET_NAME` | `${{Bucket.BUCKET}}` |
-| `AWS_ENDPOINT_URL_S3` | `${{Bucket.ENDPOINT}}` |
-| `AWS_REGION` | `${{Bucket.REGION}}` |
-| `AWS_ACCESS_KEY_ID` | `${{Bucket.ACCESS_KEY_ID}}` |
-| `AWS_SECRET_ACCESS_KEY` | `${{Bucket.SECRET_ACCESS_KEY}}` |
-| `PORT` | `8765` |
-| `PASSFLOW_EMERGENCY_LOGIN_CREDENTIALS` | Empty, required, no default. Do not use `${{secret()}}`: the user must type it. |
-
-Description for `PASSFLOW_EMERGENCY_LOGIN_CREDENTIALS`:
-
-> Your first admin sign-in, typed as email:password. No comma in the password. Remove it after you add a passkey.
+| Variable | Value | Description |
+|---|---|---|
+| `DATABASE_URL` | `${{Postgres.DATABASE_URL}}` | Postgres connection URL. Passflow keeps users and sessions there. |
+| `BUCKET_NAME` | `${{Bucket.BUCKET}}` | Name of the bucket that holds Passflow's settings and keys. |
+| `AWS_ENDPOINT_URL_S3` | `${{Bucket.ENDPOINT}}` | S3 endpoint of the bucket. |
+| `AWS_REGION` | `${{Bucket.REGION}}` | Region of the bucket. |
+| `AWS_ACCESS_KEY_ID` | `${{Bucket.ACCESS_KEY_ID}}` | Access key ID for the bucket. |
+| `AWS_SECRET_ACCESS_KEY` | `${{Bucket.SECRET_ACCESS_KEY}}` | Secret access key for the bucket. |
+| `PORT` | `8765` | Port Passflow listens on. Keep it the same as the public domain's target port. |
+| `PASSFLOW_EMERGENCY_LOGIN_CREDENTIALS` | Empty, required, no default. Do not use `${{secret()}}`: the user must type it. | Your first admin sign-in, typed as email:password. No comma in the password. Remove it after you add a passkey. |
 
 Do not set `PASSFLOW_PUBLIC_URL`. Passflow reads `RAILWAY_PUBLIC_DOMAIN` on its first start.
 
@@ -43,7 +39,6 @@ Railway buckets use virtual-hosted URLs. That is Passflow's default, so no path-
 - Networking: generate a public domain with target port `8765`.
 - Deploy:
   - Healthcheck Path: `/ping`
-  - Healthcheck Timeout: `300`
   - Restart Policy: On Failure, Max Retries `10`
   - Replicas: `1`
 
@@ -53,27 +48,107 @@ Railway buckets use virtual-hosted URLs. That is Passflow's default, so no path-
 
 ## Template B: Passflow with your own Postgres
 
-Build it like Template A, without the `Postgres` service. Change one variable:
+Build it like Template A, without the `Postgres` service. Use the same image, variables, descriptions and settings. Change one variable:
 
-| Variable | Value |
-|---|---|
-| `DATABASE_URL` | Empty, required. |
+| Variable | Value | Description |
+|---|---|---|
+| `DATABASE_URL` | Empty, required. | Your Neon pooled URL, or your Supabase session pooler URL (port 5432). It must have ?sslmode=require (or verify-full). |
 
-Description for `DATABASE_URL`:
+## Publishing
 
-> Your Neon pooled URL, or your Supabase session pooler URL (port 5432). It must have ?sslmode=require (or verify-full).
+The publish form takes a description of 25 to 75 characters, a category, an icon, a description for every variable (the tables above) and an overview.
 
-## Overview text: After you deploy
+- Category, both templates: Authentication, if the form lists it. If not, Other.
+- Icon, both templates and the `Passflow` service: the Passflow logo, square, with a transparent background.
 
-End each template's overview with this section:
+### Template A
 
-> ### After you deploy
->
-> Out of the box the database is one node with no backups. On a Pro workspace, open Postgres and turn on Backups (point-in-time recovery) and High Availability.
->
-> Passflow reaches Postgres over the private network. Remove the database's public access: open Postgres, then Settings, then Networking, and delete the TCP proxy under Public Networking. With the Railway CLI, run `railway tcp-proxy list --service Postgres`, then `railway tcp-proxy delete <id>`.
+Description:
 
-For Template B, leave out the TCP proxy paragraph. The backups are set in Neon or Supabase instead.
+> Self-hosted auth server with passkeys, OIDC and an admin panel
+
+Overview:
+
+```markdown
+# Deploy and Host Passflow with Railway
+
+Passflow is a source-available auth server with an admin panel. It is an OIDC and OAuth2 provider with passkeys, magic links, social login, 2FA and multi-tenancy. This template runs its Docker image with a Postgres database and a bucket.
+
+## About Hosting Passflow
+
+The template has three parts: Passflow, Postgres and a bucket. Passflow keeps users and sessions in Postgres, and its settings and keys in the bucket. Anyone with a copy of the bucket has those keys. For production, keep settings and keys in a separate store such as AWS SSM. When you deploy, you type the first admin sign-in as email:password. Open `/adminpanel` on the public domain, sign in and add a passkey. Then delete `PASSFLOW_EMERGENCY_LOGIN_CREDENTIALS` and redeploy. The image is pinned to one release, so you choose when to update.
+
+## Common Use Cases
+
+- Sign-in for your own web and mobile apps over OIDC or OAuth2
+- Passkeys, magic links, social login and 2FA from one server
+- B2B apps where each customer is a tenant with its own users and roles
+
+## Dependencies for Passflow Hosting
+
+- Railway PostgreSQL
+- Railway Storage Bucket
+
+### Deployment Dependencies
+
+- [Passflow documentation](https://docs.usepassflow.com)
+- [Passflow image on Docker Hub](https://hub.docker.com/r/passflow/passflow)
+- [Deploy templates and first sign-in guide](https://github.com/usepassflow/deploy)
+
+### Why Deploy Passflow on Railway?
+
+The template fills in the database and bucket variables, so you type one value: your first admin sign-in. The database and the bucket are in your own Railway project.
+
+### After you deploy
+
+Set up backups before you store real users. Open Postgres and look for Backups and High Availability. They may need a Pro workspace.
+
+Check that the database has no public access. Open Postgres, then Settings, then Networking, and delete any TCP proxy under Public Networking. With the Railway CLI, run `railway tcp-proxy list --service Postgres`, then `railway tcp-proxy delete <id>`.
+```
+
+### Template B
+
+Description:
+
+> Self-hosted auth server for your own Neon or Supabase Postgres
+
+Overview:
+
+```markdown
+# Deploy and Host Passflow with Railway
+
+Passflow is a source-available auth server with an admin panel. It is an OIDC and OAuth2 provider with passkeys, magic links, social login, 2FA and multi-tenancy. This template runs its Docker image with a Postgres database you already have at Neon or Supabase.
+
+## About Hosting Passflow
+
+You paste a Neon or Supabase URL as `DATABASE_URL`. It must have `sslmode=require` or `verify-full`. Passflow keeps users and sessions in Postgres, and its settings and keys in the bucket. Anyone with a copy of the bucket has those keys. For production, keep settings and keys in a separate store such as AWS SSM. When you deploy, you type the first admin sign-in as email:password. Open `/adminpanel` on the public domain, sign in and add a passkey. Then delete `PASSFLOW_EMERGENCY_LOGIN_CREDENTIALS` and redeploy. The image is pinned to one release, so you choose when to update.
+
+## Common Use Cases
+
+- Sign-in for your own web and mobile apps over OIDC or OAuth2
+- Passkeys, magic links, social login and 2FA from one server
+- B2B apps where each customer is a tenant with its own users and roles
+
+## Dependencies for Passflow Hosting
+
+- A Postgres database at Neon or Supabase
+- Railway Storage Bucket
+
+### Deployment Dependencies
+
+- [Passflow documentation](https://docs.usepassflow.com)
+- [Passflow image on Docker Hub](https://hub.docker.com/r/passflow/passflow)
+- [Deploy templates and first sign-in guide](https://github.com/usepassflow/deploy)
+- [Neon](https://neon.com) or [Supabase](https://supabase.com)
+
+### Why Deploy Passflow on Railway?
+
+The template fills in the bucket variables, so you type two values: your database URL and your first admin sign-in. Users stay in your own Postgres.
+
+### After you deploy
+
+Set up backups in Neon or Supabase before you store real users.
+```
 
 ## Updates
 
