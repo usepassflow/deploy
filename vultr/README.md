@@ -1,6 +1,6 @@
 # Passflow on Vultr
 
-Vultr has no deploy button. [`cloud-init.sh`](cloud-init.sh) sets up a server for you. Docker runs Passflow, and Caddy serves it over https with its own certificate. The script needs Ubuntu LTS (tested on 24.04 LTS x64) and installs Docker from Ubuntu's `docker.io` package.
+Vultr has no deploy button. [`cloud-init.sh`](cloud-init.sh) sets up a server for you. Docker runs Passflow, and Caddy serves it over https with its own certificate. The script needs Ubuntu LTS (tested on 24.04 LTS x64 with Passflow v0.85.0) and installs Docker from Ubuntu's `docker.io` package.
 
 1. Create a Vultr Managed Database for PostgreSQL, or use Neon or Supabase. Copy its connection URL.
 2. In Network > Reserved IPs, create a reserved IP in the [location](https://docs.vultr.com/products/network/reserved-ips/provisioning) you want for the server. Point your domain's DNS A record at it.
@@ -36,7 +36,7 @@ In November 2026, `vc2-1c-1gb` in New York (NJ) showed $5 a month, plus $1 for A
 
 ## Updates
 
-The script pins `docker.io/passflow/passflow:v0.85.0`. To update, pick a newer release from the [tags on Docker Hub](https://hub.docker.com/r/passflow/passflow/tags) and run:
+The script pins `docker.io/passflow/passflow:v0.95.0`. To update, pick a newer release from the [tags on Docker Hub](https://hub.docker.com/r/passflow/passflow/tags) and run:
 
 ```sh
 IMAGE="docker.io/passflow/passflow:<tag>"

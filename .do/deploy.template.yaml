@@ -6,7 +6,7 @@ spec:
         registry_type: DOCKER_HUB
         registry: passflow
         repository: passflow
-        tag: v0.85.0
+        tag: v0.95.0
       http_port: 8765
       instance_count: 1
       instance_size_slug: apps-s-1vcpu-1gb
