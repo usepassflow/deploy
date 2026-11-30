@@ -32,7 +32,7 @@ Name the services exactly as below. The variable references depend on these name
 
 Do not set `PASSFLOW_PUBLIC_URL`. Passflow reads `RAILWAY_PUBLIC_DOMAIN` on its first start.
 
-Railway buckets use virtual-hosted URLs. That is Passflow's default, so no path-style setting is needed.
+Railway buckets use [virtual-hosted URLs](https://docs.railway.com/storage-buckets). That is Passflow's default, so no path-style setting is needed.
 
 ### `Passflow` settings
 
