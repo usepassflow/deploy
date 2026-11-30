@@ -36,7 +36,7 @@ In November 2026, `vc2-1c-1gb` in New York (NJ) showed $5 a month, plus $1 for A
 
 ## Updates
 
-The script pins `docker.io/passflow/passflow:v0.95.0`. To update, pick a newer release from the [tags on Docker Hub](https://hub.docker.com/r/passflow/passflow/tags) and run:
+The script pins `docker.io/passflow/passflow:v0.100.1`. To update, pick a newer release from the [tags on Docker Hub](https://hub.docker.com/r/passflow/passflow/tags) and run:
 
 ```sh
 IMAGE="docker.io/passflow/passflow:<tag>"

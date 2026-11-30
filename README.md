@@ -10,14 +10,14 @@ Deploy Passflow, a source-available auth server, on a platform you already use.
 | DigitalOcean | [![Deploy to DO](https://www.deploytodo.com/do-btn-blue.svg)](https://cloud.digitalocean.com/apps/new?repo=https://github.com/usepassflow/deploy/tree/main) | your managed cluster `passflow-db` | Postgres | about $27 |
 | Vercel | [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fusepassflow%2Fdeploy%2Ftree%2Fmain%2Fvercel&project-name=passflow&repository-name=passflow&env=PASSFLOW_EMERGENCY_LOGIN_CREDENTIALS&envDescription=Your%20first%20admin%20sign-in%2C%20typed%20as%20email%3Apassword.%20Remove%20it%20after%20you%20add%20a%20passkey.&envLink=https%3A%2F%2Fgithub.com%2Fusepassflow%2Fdeploy%23sign-in-the-first-time&stores=%5B%7B%22type%22%3A%22integration%22%2C%22integrationSlug%22%3A%22neon%22%2C%22productSlug%22%3A%22neon%22%2C%22protocol%22%3A%22storage%22%7D%5D) | Neon (created for you) | Postgres | $0 on Hobby (personal use), $20 on Pro |
 | Fly.io | [commands](fly/README.md) | Fly Managed Postgres, Neon or Supabase | Tigris bucket | about $8 |
-| Koyeb | [![Deploy to Koyeb](https://www.koyeb.com/static/images/deploy/button.svg)](https://app.koyeb.com/deploy?type=docker&name=passflow&image=docker.io%2Fpassflow%2Fpassflow%3Av0.95.0&ports=8765%3Bhttp%3B%2F&env%5BPORT%5D=8765&env%5BDATABASE_URL%5D=REQUIRED&env%5BPASSFLOW_EMERGENCY_LOGIN_CREDENTIALS%5D=REQUIRED) | Neon or Supabase (you paste the URL) | Postgres | Pro plan, from $29 for new accounts |
+| Koyeb | [![Deploy to Koyeb](https://www.koyeb.com/static/images/deploy/button.svg)](https://app.koyeb.com/deploy?type=docker&name=passflow&image=docker.io%2Fpassflow%2Fpassflow%3Av0.100.1&ports=8765%3Bhttp%3B%2F&env%5BPORT%5D=8765&env%5BDATABASE_URL%5D=REQUIRED&env%5BPASSFLOW_EMERGENCY_LOGIN_CREDENTIALS%5D=REQUIRED) | Neon or Supabase (you paste the URL) | Postgres | Pro plan, from $29 for new accounts |
 | Railway | [spec](railway/README.md) | Railway Postgres | Railway bucket | from $5 ([Hobby plan](https://docs.railway.com/pricing/plans), usage over $5 is extra) |
 | Railway | [spec](railway/README.md) | Neon or Supabase (you paste the URL) | Railway bucket | from $5 ([Hobby plan](https://docs.railway.com/pricing/plans), usage over $5 is extra) |
 | Vultr | [script](vultr/README.md) | Vultr Managed Database, Neon or Supabase | Postgres | about $20 |
 
 Costs are rough, from each platform's pricing page in November 2026. Check before you deploy.
 
-Every template runs the same pinned image, `docker.io/passflow/passflow:v0.95.0`. It listens on port 8765 and answers health checks at `/ping`.
+Every template runs the same pinned image, `docker.io/passflow/passflow:v0.100.1`. It listens on port 8765 and answers health checks at `/ping`.
 
 Passflow keeps an activity log in its own Postgres and deletes entries after 90 days. The admin panel's Event logs tab shows the sign-ins. To change the 90 days, set `retention_days` on the logger in the settings (`-1` keeps everything).
 
@@ -39,7 +39,7 @@ The cluster costs about $15 a month ($13 for the node, $2.15 for storage) and th
 
 **Koyeb.** New Koyeb accounts get no free plan: they need a card and the Pro plan. Replace both `REQUIRED` values on the review page before you deploy. The database URL must have `sslmode=require` (or `verify-full`). For the sign-in, a Koyeb Secret (`{{ secret.NAME }}`) keeps it out of the plain variable list. After the deploy, set the service health check to HTTP `/ping` on port 8765 in the service settings.
 
-**Vercel.** The Neon step creates the database for you. The template runs Passflow in Vercel's `iad1` region (Washington, D.C.), so pick Neon's US East (N. Virginia) `aws-us-east-1` region when the button asks. A database far from the app makes the first start time out, because the first start sets up the database over many round trips, and it slows every request after that. If the first request still answers `500 FUNCTION_INVOCATION_FAILED`, wait a minute and reload: the setup finishes over the next starts. The Neon step also ticks its Auth option by default. Passflow doesn't need it, so you can untick it.
+**Vercel.** The Neon step creates the database for you. The template runs Passflow in Vercel's Washington, D.C., USA (East) `iad1` region, so pick Neon's US East (N. Virginia) `aws-us-east-1` region when the button asks. A database far from the app makes the first start time out, because the first start sets up the database over many round trips, and it slows every request after that. If the first request still answers `500 FUNCTION_INVOCATION_FAILED`, wait a minute and reload: the setup finishes over the next starts. The Neon step also ticks its Auth option by default. Passflow doesn't need it, so you can untick it.
 
 **Render.** The template sets an empty IP allow list on the database. That blocks every connection from outside Render.
 
@@ -72,7 +72,8 @@ The placeholders `REQUIRED` and `<REQUIRED>` are not usable values. If you leave
 | `PASSFLOW_PUBLIC_URL` | template, or you later | not set (`RENDER_EXTERNAL_URL`) | `${APP_URL}` | not set (`VERCEL_PROJECT_PRODUCTION_URL`) | not set (`FLY_APP_NAME`) | not set (`KOYEB_PUBLIC_DOMAIN`) | not set (`RAILWAY_PUBLIC_DOMAIN`) | `https://$DOMAIN` |
 | `PORT` | template | `8765` | from `http_port` 8765 | `80` (Dockerfile) | `8765` | `8765` | `8765` | not set (8765) |
 | `BUCKET_NAME`, `AWS_ENDPOINT_URL_S3`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | platform | – | – | – | `fly storage create` | – | `${{Bucket.*}}` | – |
-| `AWS_REGION` | platform | – | – | – | not set (`auto`) | – | `${{Bucket.REGION}}` | – |
+| `AWS_REGION` | template | – | – | – | not set (`auto`) | – | `auto` | – |
+| `CLIENT_IP_HEADER` | template | `CF-Connecting-IP` | `do-connecting-ip` | not set | `Fly-Client-IP` | not set | `X-Real-IP` | not set |
 
 `DATABASE_URL` must be a `postgres://` or `postgresql://` URL with a host. If it is not set at all, Passflow runs demo settings in memory and keeps nothing. The templates never leave it empty.
 
@@ -104,7 +105,7 @@ This is good enough for a one-click install. For production, keep the settings i
 
 ## First start
 
-On a first start with two or more servers, one may exit once while the database is set up. A restart brings it back. The Fly.io and Vultr templates and the Railway spec set a restart policy. On the other platforms, if the server stays down, redeploy.
+Servers that start together take turns setting up Postgres. The Fly.io and Vultr templates and the Railway spec set a restart policy. On the other platforms, if the server stays down, redeploy.
 
 ## Change the address
 
@@ -112,7 +113,7 @@ Set `PASSFLOW_PUBLIC_URL`. A host name alone is fine; https is assumed. The plat
 
 ## Updates
 
-The templates pin one Passflow release, `v0.95.0`. A redeploy runs the same version again. To update, change the tag to a newer release from the [tags on Docker Hub](https://hub.docker.com/r/passflow/passflow/tags), then redeploy:
+The templates pin one Passflow release, `v0.100.1`. A redeploy runs the same version again. To update, change the tag to a newer release from the [tags on Docker Hub](https://hub.docker.com/r/passflow/passflow/tags), then redeploy:
 
 - Render: the service's Settings, Image URL. Then Manual Deploy.
 - DigitalOcean: the app's Settings, the `passflow` component, Source. Change the tag and save.
@@ -124,4 +125,4 @@ The templates pin one Passflow release, `v0.95.0`. A redeploy runs the same vers
 
 ## License
 
-The templates in this repo are under the [MIT License](LICENSE). The Passflow server image they deploy is under the Passflow Commercial Source License (source-available).
+The templates in this repo are under the [MIT License](LICENSE). The Passflow server image they deploy is under the Passflow Commercial Source License (source-available). The Passflow name and logo are not covered by the MIT License.

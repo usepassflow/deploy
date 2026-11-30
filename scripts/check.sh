@@ -222,6 +222,8 @@ errors = []
 image = f"docker.io/passflow/passflow:{sys.argv[2]}"
 if cfg.get("build", {}).get("image") != image:
     errors.append(f"build.image is not {image}")
+if cfg.get("env", {}).get("CLIENT_IP_HEADER") != "Fly-Client-IP":
+    errors.append("env.CLIENT_IP_HEADER is not Fly-Client-IP")
 svc = cfg.get("http_service", {})
 if svc.get("internal_port") != 8765:
     errors.append("http_service.internal_port is not 8765")
@@ -233,7 +235,7 @@ print("\n".join(errors))
 PY
 )" || FLY_ERRORS="could not read fly/fly.toml"
 if [ -z "$FLY_ERRORS" ]; then
-  ok "fly/fly.toml: image, port, /ping check and restart policy"
+  ok "fly/fly.toml: image, client IP header, port, /ping check and restart policy"
 else
   while IFS= read -r line; do fail "fly/fly.toml: $line"; done <<<"$FLY_ERRORS"
 fi

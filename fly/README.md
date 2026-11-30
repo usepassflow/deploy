@@ -13,7 +13,7 @@ Passflow keeps its settings in a Tigris bucket and its data in Postgres.
    mkdir passflow && cd passflow
    curl -fsSLO https://raw.githubusercontent.com/usepassflow/deploy/main/fly/fly.toml
    ```
-3. Create the app without deploying. One machine keeps the first start simple and cheap:
+3. Create the app without deploying:
    ```sh
    fly launch --copy-config --no-deploy --ha=false --name <your-app-name>
    ```
@@ -40,9 +40,9 @@ Passflow keeps its settings in a Tigris bucket and its data in Postgres.
    PASSFLOW_EMERGENCY_LOGIN_CREDENTIALS=you@example.com:<password>
    ```
    The password must not contain a comma.
-7. Deploy:
+7. Deploy. `--ha=false` is needed here too: without it, the first deploy makes two machines. One is cheaper.
    ```sh
-   fly deploy
+   fly deploy --ha=false
    ```
 8. Open `https://<your-app-name>.fly.dev/adminpanel` and follow [Sign in the first time](../README.md#sign-in-the-first-time).
 9. After you add a passkey, remove the sign-in. This restarts the machines:
@@ -53,4 +53,4 @@ Passflow keeps its settings in a Tigris bucket and its data in Postgres.
     ```sh
     fly scale count 2
     ```
-    On an empty database, a first start of two servers can make one exit once. The restart policy brings it back.
+    Servers that start together take turns setting up the database.

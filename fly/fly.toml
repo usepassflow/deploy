@@ -1,8 +1,11 @@
 [build]
-  image = "docker.io/passflow/passflow:v0.95.0"
+  image = "docker.io/passflow/passflow:v0.100.1"
 
 [env]
   PORT = "8765"
+  # Fly adds its own public address to X-Forwarded-For. Without this, every user
+  # is recorded with the app's address.
+  CLIENT_IP_HEADER = "Fly-Client-IP"
 
 [http_service]
   internal_port = 8765
